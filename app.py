@@ -1,0 +1,61 @@
+import streamlit as st
+import pandas as pd
+from datetime import date
+
+st.title("용돈 관리 앱")
+st.write("나의 수입과 지출을 관리해 보세요.")
+
+# 기록을 저장할 리스트 생성
+if "records" not in st.session_state:
+    st.session_state.records = []
+
+st.subheader("용돈 기록 입력")
+
+# 날짜, 구분, 항목, 금액 입력
+with st.form("money_form"):
+    input_date = st.date_input("날짜", value=date.today())
+    category = st.selectbox("구분", ["수입", "지출"])
+    item = st.text_input("항목", placeholder="예: 용돈, 간식")
+    amount = st.number_input("금액", min_value=0, step=1000)
+    submit = st.form_submit_button("기록 추가")
+
+    # 버튼을 누르면 입력 내용을 리스트에 저장
+    if submit:
+        if item.strip() and amount > 0:
+            st.session_state.records.append({
+                "날짜": input_date,
+                "구분": category,
+                "항목": item,
+                "금액": amount
+            })
+            st.success("기록이 추가되었습니다.")
+        else:
+            st.warning("항목과 금액을 올바르게 입력하세요.")
+
+# 리스트를 데이터프레임으로 변환
+df = pd.DataFrame(st.session_state.records)
+
+# 수입과 지출 합계 계산
+if not df.empty:
+    total_income = df[df["구분"] == "수입"]["금액"].sum()
+    total_expense = df[df["구분"] == "지출"]["금액"].sum()
+else:
+    total_income = 0
+    total_expense = 0
+
+balance = total_income - total_expense
+
+# 세 개의 영역에 용돈 현황 표시
+st.subheader("용돈 현황")
+col1, col2, col3 = st.columns(3)
+
+col1.metric("총수입", f"{total_income:,}원")
+col2.metric("총지출", f"{total_expense:,}원")
+col3.metric("남은 돈", f"{balance:,}원")
+
+# 전체 기록을 표로 표시
+st.subheader("전체 기록")
+if not df.empty:
+    st.dataframe(df, use_container_width=True)
+else:
+    st.info("아직 등록된 기록이 없습니다.")
